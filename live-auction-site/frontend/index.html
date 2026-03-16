@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏺 SubastaViva — El Jarrón de la Abuela</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.0/socket.io.min.js"></script>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js" defer></script>
+    <style>
+        :root {
+            --gold: #f0c040;
+            --gold-dark: #c9962a;
+            --bg-dark: #0d0d1a;
+            --bg-card: #1a1a2e;
+            --bg-card2: #16213e;
+            --accent: #e94560;
+            --accent2: #0f3460;
+            --text: #f0f0f0;
+            --text-muted: #aaa;
+            --green: #2ecc71;
+            --shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            background-image: radial-gradient(ellipse at top, #1a1a3e 0%, #0d0d1a 70%);
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            background: linear-gradient(135deg, #0f0f1f 0%, #1a1a3e 100%);
+            border-bottom: 2px solid var(--gold);
+            padding: 0 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(240,192,64,0.2);
+        }
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 70px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+        .logo-icon { font-size: 2rem; }
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--gold), #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+        .logo-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            -webkit-text-fill-color: var(--text-muted);
+            display: block;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        nav { display: flex; gap: 8px; }
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        nav a:hover, nav a.active {
+            background: rgba(240,192,64,0.15);
+            color: var(--gold);
+        }
+        .header-badge {
+            background: var(--accent);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            animation: pulse 2s infinite;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(233,69,96,0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(233,69,96,0); }
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            background: linear-gradient(135deg, var(--accent2) 0%, #0d0d2a 100%);
+            padding: 3rem 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(240,192,64,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(240,192,64,0.05) 0%, transparent 60%);
+            animation: rotate 20s linear infinite;
+        }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .hero h2 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--gold), #fff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            position: relative;
+        }
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            position: relative;
+        }
+        .countdown-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(233,69,96,0.15);
+            border: 1px solid rgba(233,69,96,0.4);
+            border-radius: 50px;
+            padding: 10px 24px;
+            margin-top: 1.5rem;
+            position: relative;
+        }
+        .countdown-label { color: var(--text-muted); font-size: 0.85rem; }
+        .countdown-time { color: var(--accent); font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+        /* ===== LAYOUT ===== */
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 6px;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--accent2), #1a1a4e);
+            color: var(--gold);
+            box-shadow: var(--shadow);
+        }
+        .tab-btn:hover:not(.active) { background: rgba(255,255,255,0.05); color: var(--text); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.4); }
+        .card-header {
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-header h3 { font-size: 1.1rem; font-weight: 700; }
+        .card-body { padding: 1.5rem; }
+        .card-icon { font-size: 1.4rem; }
+
+        /* ===== AUCTION GRID ===== */
+        .auction-grid { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; }
+
+        /* ===== ITEM FEATURED ===== */
+        .item-featured {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-card2) 100%);
+            border-radius: 20px;
+            border: 1px solid rgba(240,192,64,0.2);
+            overflow: hidden;
+            position: relative;
+        }
+        .item-image-area {
+            height: 280px;
+            background: linear-gradient(135deg, #1a1a3e, #0f3460);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .item-image-area::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: linear-gradient(transparent, var(--bg-card));
+        }
+        .item-badge {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .item-info { padding: 1.5rem; }
+        .item-name { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.3rem; }
+        .item-desc { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.6; }
+
+        .price-display {
+            background: linear-gradient(135deg, rgba(240,192,64,0.1), rgba(240,192,64,0.05));
+            border: 1px solid rgba(240,192,64,0.3);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+        .price-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .price-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--gold);
+            font-variant-numeric: tabular-nums;
+            transition: all 0.3s;
+        }
+        .price-value.updated {
+            animation: priceFlash 0.5s ease;
+        }
+        @keyframes priceFlash {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); color: #fff; text-shadow: 0 0 20px var(--gold); }
+            100% { transform: scale(1); }
+        }
+        .price-meta { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+        .security-note {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(46,204,113,0.1);
+            border: 1px solid rgba(46,204,113,0.3);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.82rem;
+            color: var(--green);
+            margin-bottom: 1.5rem;
+        }
+
+        /* ===== BID PANEL ===== */
+        .bid-panel { display: flex; flex-direction: column; gap: 1rem; }
+
+        .bid-input-group {
+            position: relative;
+        }
+        .bid-input-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .bid-input-wrapper {
+            display: flex;
+            align-items: center;
+            background: var(--bg-card2);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+        .bid-input-wrapper:focus-within { border-color: var(--gold); }
+        .bid-currency {
+            padding: 14px 16px;
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 1.1rem;
+            background: rgba(240,192,64,0.1);
+        }
+        .bid-input-wrapper input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 14px 16px;
+        }
+        .bid-input-wrapper input::placeholder { color: rgba(255,255,255,0.2); }
+
+        .quick-bids {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .quick-bid-btn {
+            padding: 8px;
+            background: rgba(240,192,64,0.08);
+            border: 1px solid rgba(240,192,64,0.2);
+            border-radius: 8px;
+            color: var(--gold);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .quick-bid-btn:hover {
+            background: rgba(240,192,64,0.2);
+            transform: translateY(-2px);
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 700;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+            color: #000;
+            box-shadow: 0 4px 20px rgba(240,192,64,0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(240,192,64,0.5);
+        }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+        .btn-vr {
+            background: linear-gradient(135deg, #6c3fc5, #4a00a8);
+            color: white;
+            box-shadow: 0 4px 20px rgba(108,63,197,0.3);
+        }
+        .btn-vr:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(108,63,197,0.5);
+        }
+        .btn-barter {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            box-shadow: 0 4px 20px rgba(46,204,113,0.3);
+        }
+        .btn-barter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(46,204,113,0.5);
+        }
+
+        /* ===== BID HISTORY ===== */
+        .bid-history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .bid-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            border-left: 3px solid var(--gold-dark);
+            font-size: 0.88rem;
+            transition: all 0.3s;
+        }
+        .bid-history-item.new {
+            animation: slideIn 0.4s ease;
+            border-left-color: var(--gold);
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .bid-anon { color: var(--text-muted); font-style: italic; }
+        .bid-amount-tag { color: var(--gold); font-weight: 700; }
+        .bid-time { color: var(--text-muted); font-size: 0.75rem; }
+
+        /* ===== VR SECTION ===== */
+        .vr-container {
+            background: linear-gradient(135deg, #1a0535, #0d001f);
+            border-radius: 16px;
+            border: 1px solid rgba(108,63,197,0.4);
+            overflow: hidden;
+        }
+        .vr-header {
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(108,63,197,0.2);
+        }
+        .vr-header h3 { font-size: 1.2rem; }
+        .vr-badge {
+            background: rgba(108,63,197,0.3);
+            border: 1px solid rgba(108,63,197,0.5);
+            color: #b58aff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        #vr-scene-container {
+            width: 100%;
+            height: 400px;
+            position: relative;
+        }
+        #vr-scene-container a-scene {
+            width: 100%;
+            height: 100%;
+        }
+        .vr-controls {
+            padding: 1rem 1.5rem;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .vr-hint {
+            padding: 1rem 1.5rem;
+            background: rgba(108,63,197,0.1);
+            color: #b58aff;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== BARTER SECTION ===== */
+        .barter-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .upload-zone {
+            border: 2px dashed rgba(46,204,113,0.4);
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(46,204,113,0.03);
+        }
+        .upload-zone:hover {
+            border-color: var(--green);
+            background: rgba(46,204,113,0.08);
+        }
+        .upload-icon { font-size: 3.5rem; margin-bottom: 1rem; display: block; }
+        .upload-zone h4 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+        .upload-zone p { color: var(--text-muted); font-size: 0.85rem; }
+        .upload-zone input { display: none; }
+        .preview-area {
+            margin-top: 1rem;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+        }
+        .preview-area img { width: 100%; height: 200px; object-fit: cover; border-radius: 12px; }
+
+        .barter-result {
+            background: linear-gradient(135deg, rgba(46,204,113,0.1), rgba(46,204,113,0.05));
+            border: 1px solid rgba(46,204,113,0.3);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: none;
+        }
+        .barter-result.visible { display: block; }
+        .barter-result h4 { color: var(--green); margin-bottom: 1rem; font-size: 1rem; }
+        .barter-value-display {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--green);
+            margin: 1rem 0;
+        }
+        .barter-breakdown { color: var(--text-muted); font-size: 0.85rem; line-height: 1.8; }
+
+        /* ===== TOAST ===== */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+            box-shadow: var(--shadow);
+            animation: toastIn 0.4s ease;
+            cursor: pointer;
+        }
+        @keyframes toastIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-success { background: #1a3d2a; border: 1px solid var(--green); color: var(--green); }
+        .toast-error { background: #3d1a1a; border: 1px solid var(--accent); color: var(--accent); }
+        .toast-info { background: #1a2a3d; border: 1px solid #4aa3ff; color: #4aa3ff; }
+        .toast-bid { background: #2a2a0a; border: 1px solid var(--gold); color: var(--gold); }
+
+        /* ===== FOOTER ===== */
+        footer {
+            background: linear-gradient(135deg, #080810, #0f0f1f);
+            border-top: 1px solid rgba(240,192,64,0.15);
+            padding: 3rem 2rem 1.5rem;
+            margin-top: 4rem;
+        }
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+        .footer-brand p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.7; margin-top: 0.8rem; }
+        .footer-col h5 { color: var(--gold); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; }
+        .footer-col ul { list-style: none; }
+        .footer-col ul li { margin-bottom: 8px; }
+        .footer-col ul li a { color: var(--text-muted); text-decoration: none; font-size: 0.88rem; transition: color 0.2s; }
+        .footer-col ul li a:hover { color: var(--gold); }
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding-top: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+        .footer-badges { display: flex; gap: 8px; }
+        .footer-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            border: 1px solid;
+        }
+        .badge-secure { border-color: rgba(46,204,113,0.4); color: var(--green); }
+        .badge-live { border-color: rgba(233,69,96,0.4); color: var(--accent); }
+        .badge-vr { border-color: rgba(108,63,197,0.4); color: #b58aff; }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid rgba(240,192,64,0.2);
+            width: 90%;
+            max-width: 480px;
+            padding: 2rem;
+            animation: modalIn 0.3s ease;
+        }
+        @keyframes modalIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal h3 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+        .modal p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .modal-actions { display: flex; gap: 1rem; }
+
+        /* ===== STATUS ===== */
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            display: inline-block;
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            text-align: center;
+        }
+        .stat-number { font-size: 1.6rem; font-weight: 800; color: var(--gold); }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .auction-grid { grid-template-columns: 1fr; }
+            .barter-layout { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .header-inner { flex-wrap: wrap; gap: 8px; height: auto; padding: 12px 0; }
+            nav { display: none; }
+            .footer-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+    <div class="header-inner">
+        <a class="logo" href="#">
+            <span class="logo-icon">🏺</span>
+            <div>
+                <span class="logo-text">SubastaViva</span>
+                <span class="logo-sub">Subastas en tiempo real</span>
+            </div>
+        </a>
+        <nav>
+            <a href="#" class="active" onclick="showTab('subasta')">🏷️ Subasta</a>
+            <a href="#" onclick="showTab('vr')">🥽 VR</a>
+            <a href="#" onclick="showTab('trueque')">🐔 Trueque</a>
+        </nav>
+        <div class="header-badge">
+            <span class="status-dot"></span>
+            EN VIVO AHORA
+        </div>
+    </div>
+</header>
+
+<!-- ===== HERO ===== -->
+<div class="hero">
+    <h2>🏺 El Jarrón de la Abuela</h2>
+    <p>La subasta más emocionante del año. ¿Quién se lo lleva?</p>
+    <div class="countdown-banner">
+        <span class="countdown-label">⏱ Tiempo restante:</span>
+        <span class="countdown-time" id="countdown">23:47:12</span>
+    </div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div class="container">
+
+    <!-- STATS BAR -->
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-number" id="stat-bids">0</div>
+            <div class="stat-label">Ofertas totales</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-users">1</div>
+            <div class="stat-label">Usuarios activos</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-current">$500</div>
+            <div class="stat-label">Oferta actual</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-barters">0</div>
+            <div class="stat-label">Trueques valuados</div>
+        </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('subasta')" id="tab-subasta">
+            🏷️ Subasta en Vivo
+        </button>
+        <button class="tab-btn" onclick="showTab('vr')" id="tab-vr">
+            🥽 Tienda VR
+        </button>
+        <button class="tab-btn" onclick="showTab('trueque')" id="tab-trueque">
+            🐔 Pagar con Trueque
+        </button>
+    </div>
+
+    <!-- ===== TAB: SUBASTA ===== -->
+    <div class="tab-content active" id="content-subasta">
+        <div class="auction-grid">
+
+            <!-- Item Featured -->
+            <div class="item-featured">
+                <div class="item-image-area">
+                    🏺
+                    <div class="item-badge">⭐ DESTACADO</div>
+                </div>
+                <div class="item-info">
+                    <div class="item-name">Jarrón Imperial de la Abuela</div>
+                    <div class="item-desc">
+                        Pieza única de porcelana china del siglo XVIII. Perteneció a la abuela Josefa, 
+                        quien lo heredó de su madre. Tiene una pequeña rajita que "le da carácter". 
+                        Estimado por especialistas en un valor histórico incalculable.
+                    </div>
+
+                    <div class="price-display">
+                        <div class="price-label">💰 Oferta actual</div>
+                        <div class="price-value" id="current-price">$500</div>
+                        <div class="price-meta" id="price-meta">Oferta inicial · Sé el primero en ofertar</div>
+                    </div>
+
+                    <div class="security-note">
+                        🔒 Las identidades de los ofertantes son anónimas hasta el final de la subasta
+                    </div>
+
+                    <div class="bid-panel">
+                        <div class="bid-input-group">
+                            <label>Tu oferta (mínimo $<span id="min-bid">550</span>)</label>
+                            <div class="bid-input-wrapper">
+                                <span class="bid-currency">$</span>
+                                <input type="number" id="bid-amount" placeholder="550" min="550" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px; display:block;">⚡ Ofertas rápidas</label>
+                            <div class="quick-bids">
+                                <button class="quick-bid-btn" onclick="quickBid(100)">+$100</button>
+                                <button class="quick-bid-btn" onclick="quickBid(250)">+$250</button>
+                                <button class="quick-bid-btn" onclick="quickBid(500)">+$500</button>
+                                <button class="quick-bid-btn" onclick="quickBid(1000)">+$1.000</button>
+                                <button class="quick-bid-btn" onclick="quickBid(2500)">+$2.500</button>
+                                <button class="quick-bid-btn" onclick="quickBid(5000)">+$5.000</button>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="placeBid()">
+                            🔨 ¡OFERTAR AHORA!
+                        </button>
+                        <button class="btn btn-secondary" onclick="showTab('vr')">
+                            🥽 Ver en Realidad Virtual
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bid History Panel -->
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">📋</span>
+                        <h3>Historial de Ofertas</h3>
+                        <span class="status-dot" style="margin-left:auto;"></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="security-note" style="margin-bottom:1rem;">
+                            🕵️ Los usuarios son anónimos. Las identidades se revelan al terminar la subasta.
+                        </div>
+                        <ul class="bid-history-list" id="bid-history">
+                            <li class="bid-history-item">
+                                <div>
+                                    <div class="bid-anon">🎭 Anónimo #1</div>
+                                    <div class="bid-time">Oferta inicial</div>
+                                </div>
+                                <span class="bid-amount-tag">$500</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">📊</span>
+                        <h3>Info de la subasta</h3>
+                    </div>
+                    <div class="card-body" style="font-size:0.88rem; color:var(--text-muted); line-height:2;">
+                        <div>📦 Ítem: <strong style="color:var(--text)">Jarrón Imperial</strong></div>
+                        <div>🎯 Precio base: <strong style="color:var(--gold)">$500</strong></div>
+                        <div>📈 Incremento mínimo: <strong style="color:var(--text)">10%</strong></div>
+                        <div>🔒 Ofertas anónimas: <strong style="color:var(--green)">✓ Activo</strong></div>
+                        <div>⚡ Actualización: <strong style="color:var(--green)">Tiempo real</strong></div>
+                        <div>🥽 VR Oculus: <strong style="color:#b58aff">✓ Compatible</strong></div>
+                        <div>🐔 Trueque: <strong style="color:var(--green)">✓ Disponible</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+     <!-- ===== TAB: VR ===== -->
+    <div class="tab-content" id="content-vr">
+        <div class="vr-container">
+            <div class="vr-header">
+                <div>
+                    <h3>🥽 Tienda en Realidad Virtual</h3>
+                    <p style="color:var(--text-muted); font-size:0.85rem; margin-top:4px;">
+                        Explorá la tienda, agarrá los objetos y ¡tiralos al piso para ver si se rompen!
+                    </p>
+                </div>
+                <span class="vr-badge">OCULUS READY</span>
+            </div>
+
+            <div id="vr-scene-container" style="width:100%; height:500px; position:relative;">
+                <!-- La escena se inyecta por JS cuando se abre el tab -->
+            </div>
+
+            <div class="vr-hint">
+                💡 <span>
+                    <strong>Mouse:</strong> arrastrá para mirar · 
+                    <strong>WASD:</strong> moverse · 
+                    <strong>Click en el jarrón</strong> para tirarlo al piso · 
+                    Con <strong>Oculus</strong> presioná el botón VR ↗
+                </span>
+            </div>
+            <div class="vr-controls">
+                <button class="btn btn-vr" style="width:auto; padding:10px 20px;" onclick="throwVase()">
+                    💥 Tirar jarrón al piso
+                </button>
+                <button class="btn btn-secondary" style="width:auto; padding:10px 20px;" onclick="resetVase()">
+                    🔄 Restaurar jarrón
+                </button>
+                <button class="btn btn-primary" style="width:auto; padding:10px 20px;" onclick="showTab('subasta')">
+                    🔨 Volver a ofertar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TAB: TRUEQUE ===== -->
+    <div class="tab-content" id="content-trueque">
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="card-header">
+                <span class="card-icon">🐔</span>
+                <h3>Sistema de Trueque — Valuá tu gallina</h3>
+            </div>
+            <div class="card-body">
+                <p style="color:var(--text-muted); margin-bottom:1.5rem; line-height:1.7;">
+                    ¿No tenés efectivo pero sí tenés gallinas? ¡No hay problema! 
+                    Subí una foto de tu gallina y nuestro sistema de valuación automática 
+                    calculará cuántos jarrones vale. El sistema analiza raza, tamaño y condición estimada.
+                </p>
+
+                <div class="barter-layout">
+                    <div>
+                        <div class="upload-zone" onclick="document.getElementById('item-image').click()" id="upload-zone">
+                            <span class="upload-icon">📸</span>
+                            <h4>Subí la foto de tu gallina</h4>
+                            <p>JPG, PNG o WEBP · Máx 10MB<br>Cuanto mejor la foto, más precisa la valuación</p>
+                            <input type="file" id="item-image" accept="image/*" onchange="previewImage(event)" />
+                        </div>
+                        <div class="preview-area" id="preview-area">
+                            <img id="preview-img" src="" alt="Preview" />
+                        </div>
+                        <button class="btn btn-barter" style="margin-top: 1rem;" onclick="calculateBarter()">
+                            🐔 Calcular valor de la gallina
+                        </button>
+                    </div>
+
+                    <div>
+                        <div class="barter-result" id="barter-result">
+                            <h4>✅ Valuación completada</h4>
+                            <div style="font-size:0.9rem; color:var(--text-muted);">Tu gallina equivale a:</div>
+                            <div class="barter-value-display" id="barter-value-display">0.3 jarrones</div>
+                            <div class="barter-breakdown" id="barter-breakdown"></div>
+                            <button class="btn btn-barter" style="margin-top:1.5rem;" onclick="applyBarter()">
+                                ✅ Usar este trueque para ofertar
+                            </button>
+                        </div>
+
+                        <div style="background: rgba(255,255,255,0.03); border-radius:12px; padding:1.5rem; border: 1px solid rgba(255,255,255,0.06);">
+                            <h4 style="margin-bottom:1rem; color:var(--gold);">📊 Tabla de referencia</h4>
+                            <table style="width:100%; font-size:0.85rem; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="color:var(--text-muted); border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                        <th style="text-align:left; padding:8px 0;">Animal</th>
+                                        <th style="text-align:right; padding:8px 0;">Valor aprox.</th>
+                                    </tr>
+                                </thead>
+                                <tbody style="line-height:2.2;">
+                                    <tr><td>🐔 Gallina común</td><td style="text-align:right; color:var(--gold);">$300 - $500</td></tr>
+                                    <tr><td>🐓 Gallo de raza</td><td style="text-align:right; color:var(--gold);">$800 - $1.200</td></tr>
+                                    <tr><td>🦆 Pato</td><td style="text-align:right; color:var(--gold);">$400 - $700</td></tr>
+                                    <tr><td>🐑 Oveja</td><td style="text-align:right; color:var(--gold);">$2.000 - $4.000</td></tr>
+                                    <tr><td>🐄 Vaca</td><td style="text-align:right; color:var(--gold);">$50.000+</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+    <div class="footer-inner">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="logo">
+                    <span style="font-size:1.8rem;">🏺</span>
+                    <span class="logo-text">SubastaViva</span>
+                </div>
+                <p>
+                    La plataforma de subastas en vivo más moderna de Argentina. 
+                    Con tecnología VR, sistema de trueque y total anonimato hasta el cierre.
+                </p>
+            </div>
+            <div class="footer-col">
+                <h5>Subasta</h5>
+                <ul>
+                    <li><a href="#">Cómo funciona</a></li>
+                    <li><a href="#">Ver ítems activos</a></li>
+                    <li><a href="#">Historial</a></li>
+                    <li><a href="#">Resultados</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h5>Tecnología</h5>
+                <ul>
+                    <li><a href="#">Tienda VR</a></li>
+                    <li><a href="#">Compatibilidad Oculus</a></li>
+                    <li><a href="#">Sistema de trueque</a></li>
+                    <li><a href="#">Seguridad</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h5>Legal</h5>
+                <ul>
+                    <li><a href="#">Términos de uso</a></li>
+                    <li><a href="#">Privacidad</a></li>
+                    <li><a href="#">Cookies</a></li>
+                    <li><a href="#">Contacto</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 SubastaViva · Todos los derechos reservados</span>
+            <div class="footer-badges">
+                <span class="footer-badge badge-secure">🔒 Anónimo</span>
+                <span class="footer-badge badge-live">⚡ En Vivo</span>
+                <span class="footer-badge badge-vr">🥽 VR Ready</span>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- ===== TOAST CONTAINER ===== -->
+<div id="toast-container"></div>
+
+<!-- ===== MODAL CONFIRMACIÓN ===== -->
+<div class="modal-overlay" id="bid-modal">
+    <div class="modal">
+        <h3>🔨 Confirmar Oferta</h3>
+        <p id="modal-text">¿Confirmás tu oferta de <strong id="modal-amount"></strong>? Esta acción no se puede deshacer.</p>
+        <div style="background: rgba(46,204,113,0.1); border: 1px solid rgba(46,204,113,0.3); border-radius:8px; padding:10px 14px; margin-bottom:1.5rem; font-size:0.85rem; color:var(--green);">
+            🔒 Tu identidad permanecerá anónima hasta el cierre de la subasta.
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-primary" onclick="confirmBid()">✅ Sí, confirmar oferta</button>
+            <button class="btn btn-secondary" onclick="closeModal()">❌ Cancelar</button>
+        </div>
+    </div>
+</div>
+
+// ...existing code...
+<script>
+    // ===== SOCKET.IO REAL-TIME =====
+    let socket;
+    let currentPrice = 500;
+    let totalBids = 0;
+    let totalBarters = 0;
+    let pendingBidAmount = 0;
+    let vaseThrown = false;
+    let vrInitialized = false;
+    let anonymousCounter = 1;
+
+    try {
+        socket = io('http://localhost:3000');
+        socket.on('connect', () => showToast('⚡ Conectado en tiempo real', 'success'));
+        socket.on('disconnect', () => showToast('🔌 Conexión perdida. Reconectando...', 'error'));
+        socket.on('newBid', (data) => {
+            updatePrice(data.amount, true);
+            addBidToHistory(data.amount);
+            showToast(`🔨 ¡Nueva oferta! $${data.amount.toLocaleString('es-AR')}`, 'bid');
+        });
+        socket.on('auctionUpdate', (data) => {
+            currentPrice = data.currentBid;
+            updatePriceDisplay(currentPrice);
+        });
+    } catch(e) {
+        console.warn('Socket.io no disponible — modo demo activo');
+        showToast('🎭 Modo demo — sin conexión al servidor', 'info');
+    }
+
+    // ===== TABS =====
+    function showTab(tab) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav a').forEach(el => el.classList.remove('active'));
+        document.getElementById('content-' + tab).classList.add('active');
+        document.getElementById('tab-' + tab).classList.add('active');
+
+        // ✅ CLAVE: inicializar VR solo cuando se abre ese tab
+        if (tab === 'vr') initVR();
+    }
+
+    // ===== VR =====
+    function initVR() {
+        if (vrInitialized) return;
+        vrInitialized = true;
+
+        const container = document.getElementById('vr-scene-container');
+        container.innerHTML = `
+            <a-scene
+                embedded
+                background="color: #0d001f"
+                vr-mode-ui="enabled: true"
+                renderer="antialias: true; colorManagement: true"
+                loading-screen="dotsColor: #f0c040; backgroundColor: #0d001f">
+
+                <a-light type="ambient" color="#ffffff" intensity="0.5"></a-light>
+                <a-light type="directional" color="#f0c040" intensity="1.2" position="2 4 2"></a-light>
+                <a-light type="point" color="#b58aff" intensity="0.8" position="-2 3 -2"></a-light>
+                <a-light type="point" color="#fffde7" intensity="0.6" distance="6" position="-3 4.5 -4"></a-light>
+                <a-light type="point" color="#fffde7" intensity="0.6" distance="6" position="3 4.5 -4"></a-light>
+
+                <a-plane position="0 0 -4" rotation="-90 0 0" width="14" height="14" color="#1a0a2e" roughness="0.9"></a-plane>
+                <a-plane position="0 0.01 -3.5" rotation="-90 0 0" width="3" height="4" color="#3d0a5c" roughness="1"></a-plane>
+
+                <a-box position="0 3 -8" width="14" height="7" depth="0.3" color="#0d0020"></a-box>
+                <a-box position="-7 3 -4" width="0.3" height="7" depth="10" color="#0d0020"></a-box>
+                <a-box position="7 3 -4" width="0.3" height="7" depth="10" color="#0d0020"></a-box>
+                <a-plane position="0 6 -4" rotation="90 0 0" width="14" height="10" color="#0a0018"></a-plane>
+
+                <a-sphere position="-3 5.5 -4" radius="0.15" color="#fff9c4" emissive="#fff9c4" emissive-intensity="1"></a-sphere>
+                <a-sphere position="3 5.5 -4" radius="0.15" color="#fff9c4" emissive="#fff9c4" emissive-intensity="1"></a-sphere>
+                <a-cylinder position="-3 5.7 -4" radius="0.02" height="0.4" color="#888"></a-cylinder>
+                <a-cylinder position="3 5.7 -4" radius="0.02" height="0.4" color="#888"></a-cylinder>
+
+                <a-box position="0 0.5 -3.5" width="0.9" height="1" depth="0.9" color="#2a1050" roughness="0.5"></a-box>
+                <a-box position="0 1.06 -3.5" width="1" height="0.1" depth="1" color="#f0c040" roughness="0.2" metalness="0.8"></a-box>
+
+                <a-entity id="main-vase" position="0 1.85 -3.5" class="clickable"
+                    animation__idle="property: rotation; to: 0 360 0; loop: true; dur: 8000; easing: linear">
+                    <a-cylinder color="#c9962a" radius-bottom="0.22" radius-top="0.12" height="0.55" roughness="0.15" metalness="0.7"></a-cylinder>
+                    <a-cylinder color="#b8860b" radius-bottom="0.12" radius-top="0.09" height="0.25" roughness="0.2" metalness="0.5" position="0 0.4 0"></a-cylinder>
+                    <a-torus color="#f0c040" radius="0.1" radius-tubular="0.02" roughness="0.1" metalness="0.9" position="0 0.55 0" rotation="90 0 0"></a-torus>
+                    <a-torus color="#8b6914" radius="0.18" radius-tubular="0.015" position="0 0.05 0" rotation="90 0 0"></a-torus>
+                    <a-light type="point" color="#f0c040" intensity="0.5" distance="2"></a-light>
+                </a-entity>
+
+                <a-entity id="vase-fragments" visible="false">
+                    <a-box position="-0.15 0.08 -3.5" width="0.12" height="0.08" depth="0.1" color="#c9962a" rotation="20 0 -30"></a-box>
+                    <a-box position="0.18 0.06 -3.4" width="0.1" height="0.07" depth="0.09" color="#b8860b" rotation="-15 45 20"></a-box>
+                    <a-box position="0.05 0.05 -3.6" width="0.14" height="0.06" depth="0.12" color="#f0c040" rotation="5 -20 40"></a-box>
+                    <a-box position="-0.1 0.07 -3.35" width="0.09" height="0.09" depth="0.08" color="#c9962a" rotation="-25 10 -15"></a-box>
+                    <a-box position="0.12 0.09 -3.55" width="0.11" height="0.07" depth="0.1" color="#8b6914" rotation="30 -35 10"></a-box>
+                </a-entity>
+
+                <a-box position="-2.5 0.5 -4" width="0.7" height="1" depth="0.7" color="#1a0535"></a-box>
+                <a-cylinder position="-2.5 1.35 -4" color="#8b4513" radius="0.13" height="0.5"></a-cylinder>
+                <a-sphere position="-2.5 1.75 -4" color="#c0392b" radius="0.2" roughness="0.3"></a-sphere>
+
+                <a-box position="2.5 0.5 -4" width="0.7" height="1" depth="0.7" color="#1a0535"></a-box>
+                <a-cylinder position="2.5 1.35 -4" color="#2c3e50" radius="0.13" height="0.5" metalness="0.6"></a-cylinder>
+                <a-sphere position="2.5 1.75 -4" color="#4a90d9" radius="0.2" metalness="0.8"></a-sphere>
+
+                <a-box position="-4.5 2.2 -7.5" width="3" height="0.08" depth="0.7" color="#3d1a00"></a-box>
+                <a-box position="-4.5 1.1 -7.5" width="3" height="0.08" depth="0.7" color="#3d1a00"></a-box>
+                <a-box position="-5.9 1.65 -7.5" width="0.08" height="1.2" depth="0.7" color="#3d1a00"></a-box>
+                <a-box position="-3.1 1.65 -7.5" width="0.08" height="1.2" depth="0.7" color="#3d1a00"></a-box>
+                <a-cylinder position="-5.2 2.45 -7.5" color="#a0522d" radius="0.08" height="0.35"></a-cylinder>
+                <a-sphere position="-4.5 2.45 -7.5" color="#27ae60" radius="0.12"></a-sphere>
+                <a-box position="-3.8 2.45 -7.5" color="#8e44ad" width="0.22" height="0.32" depth="0.22"></a-box>
+
+                <a-box position="4.5 2.2 -7.5" width="3" height="0.08" depth="0.7" color="#3d1a00"></a-box>
+                <a-box position="4.5 1.1 -7.5" width="3" height="0.08" depth="0.7" color="#3d1a00"></a-box>
+                <a-box position="3.1 1.65 -7.5" width="0.08" height="1.2" depth="0.7" color="#3d1a00"></a-box>
+                <a-box position="5.9 1.65 -7.5" width="0.08" height="1.2" depth="0.7" color="#3d1a00"></a-box>
+                <a-sphere position="3.8 2.45 -7.5" color="#1abc9c" radius="0.13" metalness="0.7"></a-sphere>
+                <a-cylinder position="4.5 2.45 -7.5" color="#e67e22" radius="0.08" height="0.33"></a-cylinder>
+                <a-box position="5.2 2.45 -7.5" color="#2980b9" width="0.22" height="0.32" depth="0.22"></a-box>
+
+                <a-plane position="0 4.5 -7.8" width="6" height="1.4" color="#1a0030"></a-plane>
+                <a-text value="JARRON DE LA ABUELA" position="0 4.7 -7.7" align="center" color="#f0c040" width="9"></a-text>
+                <a-text value="Haz click en el jarron para tirarlo" position="0 4.2 -7.7" align="center" color="#b58aff" width="7"></a-text>
+
+                <a-entity position="0 1.6 1">
+                    <a-camera look-controls wasd-controls>
+                        <a-cursor color="#f0c040" opacity="0.9" fuse="false"
+                            raycaster="objects: .clickable; far: 12">
+                        </a-cursor>
+                    </a-camera>
+                </a-entity>
+            </a-scene>
+        `;
+
+        // Registrar click en el jarron luego de que A-Frame cargue
+        setTimeout(() => {
+            const vase = document.getElementById('main-vase');
+            if (vase) vase.addEventListener('click', () => throwVase());
+        }, 1500);
+
+        showToast('🥽 Escena VR cargada — usá WASD para moverte y click en el jarrón', 'info');
+    }
+
+    function throwVase() {
+        if (vaseThrown) { showToast('💔 ¡El jarrón ya está roto! Restauralo primero.', 'error'); return; }
+        const vase = document.getElementById('main-vase');
+        const fragments = document.getElementById('vase-fragments');
+        if (!vase) { showToast('⚠️ Cargando escena VR...', 'info'); return; }
+
+        vase.removeAttribute('animation__idle');
+        vase.setAttribute('animation__fall', 'property: position; to: 0 0.05 -3.5; dur: 500; easing: easeInQuad');
+        vase.setAttribute('animation__spin', 'property: rotation; to: 45 180 -30; dur: 500; easing: easeInQuad');
+        vaseThrown = true;
+
+        setTimeout(() => {
+            vase.setAttribute('visible', 'false');
+            if (fragments) fragments.setAttribute('visible', 'true');
+            showToast('💥 ¡CRASH! El jarrón se rompió en mil pedazos... ¡Ups!', 'error');
+        }, 520);
+    }
+
+    function resetVase() {
+        const vase = document.getElementById('main-vase');
+        const fragments = document.getElementById('vase-fragments');
+        if (!vase) { showToast('⚠️ Abrí el tab VR primero', 'error'); return; }
+
+        vase.setAttribute('visible', 'true');
+        vase.setAttribute('position', '0 1.85 -3.5');
+        vase.setAttribute('rotation', '0 0 0');
+        vase.removeAttribute('animation__fall');
+        vase.removeAttribute('animation__spin');
+        vase.setAttribute('animation__idle', 'property: rotation; to: 0 360 0; loop: true; dur: 8000; easing: linear');
+        if (fragments) fragments.setAttribute('visible', 'false');
+
+        vaseThrown = false;
+        showToast('✨ El jarrón fue restaurado mágicamente', 'success');
+    }
+
+    // ===== OFERTAR =====
+    function placeBid() {
+        const input = document.getElementById('bid-amount');
+        const amount = parseFloat(input.value);
+        const minBid = currentPrice * 1.1;
+        if (!amount || isNaN(amount)) { showToast('⚠️ Ingresá un monto para ofertar', 'error'); return; }
+        if (amount < minBid) { showToast(`⚠️ La oferta mínima es $${Math.ceil(minBid).toLocaleString('es-AR')}`, 'error'); return; }
+        pendingBidAmount = amount;
+        document.getElementById('modal-amount').textContent = `$${amount.toLocaleString('es-AR')}`;
+        document.getElementById('bid-modal').classList.add('open');
+    }
+
+    function confirmBid() {
+        closeModal();
+        const amount = pendingBidAmount;
+        if (socket && socket.connected) {
+            socket.emit('placeBid', { amount, auctionId: 'main' });
+        } else {
+            updatePrice(amount, true);
+            addBidToHistory(amount);
+            showToast(`🔨 ¡Oferta de $${amount.toLocaleString('es-AR')} registrada!`, 'bid');
+        }
+        document.getElementById('bid-amount').value = '';
+    }
+
+    function closeModal() { document.getElementById('bid-modal').classList.remove('open'); }
+
+    function quickBid(increment) {
+        const newBid = currentPrice + increment;
+        document.getElementById('bid-amount').value = newBid;
+        showToast(`💡 Oferta sugerida: $${newBid.toLocaleString('es-AR')}`, 'info');
+    }
+
+    function updatePrice(amount, flash = false) {
+        currentPrice = amount;
+        updatePriceDisplay(amount, flash);
+        const minBid = Math.ceil(amount * 1.1);
+        document.getElementById('min-bid').textContent = minBid.toLocaleString('es-AR');
+        document.getElementById('bid-amount').min = minBid;
+        document.getElementById('bid-amount').placeholder = minBid.toLocaleString('es-AR');
+    }
+
+    function updatePriceDisplay(amount, flash = false) {
+        const priceEl = document.getElementById('current-price');
+        const statEl = document.getElementById('stat-current');
+        priceEl.textContent = '$' + amount.toLocaleString('es-AR');
+        statEl.textContent = '$' + amount.toLocaleString('es-AR');
+        if (flash) {
+            priceEl.classList.remove('updated');
+            void priceEl.offsetWidth;
+            priceEl.classList.add('updated');
+        }
+    }
+
+    function addBidToHistory(amount) {
+        totalBids++;
+        anonymousCounter++;
+        document.getElementById('stat-bids').textContent = totalBids;
+        const list = document.getElementById('bid-history');
+        const li = document.createElement('li');
+        li.className = 'bid-history-item new';
+        const time = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        li.innerHTML = `
+            <div>
+                <div class="bid-anon">🎭 Anónimo #${anonymousCounter}</div>
+                <div class="bid-time">${time}</div>
+            </div>
+            <span class="bid-amount-tag">$${amount.toLocaleString('es-AR')}</span>
+        `;
+        list.insertBefore(li, list.firstChild);
+        if (list.children.length > 8) list.removeChild(list.lastChild);
+        document.getElementById('stat-users').textContent = Math.floor(Math.random() * 15) + 3;
+    }
+
+    // ===== TRUEQUE =====
+    function previewImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            document.getElementById('preview-img').src = e.target.result;
+            document.getElementById('preview-area').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+        showToast('📸 Imagen cargada correctamente', 'success');
+    }
+
+    async function calculateBarter() {
+        const fileInput = document.getElementById('item-image');
+        if (!fileInput.files.length) { showToast('⚠️ Primero subí una foto de tu gallina', 'error'); return; }
+        showToast('🔍 Analizando tu gallina...', 'info');
+        setTimeout(() => {
+            const baseValue = Math.floor(Math.random() * 700) + 300;
+            const jarrones = (baseValue / currentPrice).toFixed(2);
+            const razas = ['Gallina Leghorn', 'Gallina Rhode Island', 'Gallina Plymouth Rock', 'Gallina de Campo'];
+            const raza = razas[Math.floor(Math.random() * razas.length)];
+            const peso = (1.5 + Math.random() * 2).toFixed(1);
+            document.getElementById('barter-value-display').textContent = `${jarrones} jarrones`;
+            document.getElementById('barter-breakdown').innerHTML = `
+                🐔 <strong>Raza detectada:</strong> ${raza}<br>
+                ⚖️ <strong>Peso estimado:</strong> ${peso} kg<br>
+                💰 <strong>Valor en pesos:</strong> $${baseValue.toLocaleString('es-AR')}<br>
+                🏺 <strong>Equivalente:</strong> ${jarrones} jarrones de la abuela<br>
+                📅 <strong>Valuación válida por:</strong> 24 horas
+            `;
+            document.getElementById('barter-result').classList.add('visible');
+            totalBarters++;
+            document.getElementById('stat-barters').textContent = totalBarters;
+            showToast(`✅ ¡Valuación completa! Tu gallina vale $${baseValue.toLocaleString('es-AR')}`, 'success');
+        }, 2000);
+    }
+
+    function applyBarter() {
+        const barterText = document.getElementById('barter-value-display').textContent;
+        const jarrones = parseFloat(barterText);
+        const equivalentMoney = Math.floor(jarrones * currentPrice);
+        document.getElementById('bid-amount').value = equivalentMoney;
+        showTab('subasta');
+        showToast(`🐔 Trueque aplicado: $${equivalentMoney.toLocaleString('es-AR')} en tu oferta`, 'success');
+    }
+
+    // ===== TOAST =====
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+        toast.onclick = () => toast.remove();
+        container.appendChild(toast);
+        setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.5s'; setTimeout(() => toast.remove(), 500); }, 4000);
+    }
+
+    // ===== COUNTDOWN =====
+    let countdownSeconds = 23 * 3600 + 47 * 60 + 12;
+    function updateCountdown() {
+        const h = Math.floor(countdownSeconds / 3600);
+        const m = Math.floor((countdownSeconds % 3600) / 60);
+        const s = countdownSeconds % 60;
+        document.getElementById('countdown').textContent =
+            `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        if (countdownSeconds > 0) countdownSeconds--;
+        else document.getElementById('countdown').textContent = '¡SUBASTA FINALIZADA!';
+    }
+    setInterval(updateCountdown, 1000);
+    updateCountdown();
+
+    // ===== DEMO: simular ofertas =====
+    setInterval(() => {
+        if (Math.random() < 0.4) {
+            const increment = Math.floor(Math.random() * 300) + 100;
+            const newBid = currentPrice + increment;
+            updatePrice(newBid, true);
+            addBidToHistory(newBid);
+            showToast(`🔨 ¡Otro usuario ofertó $${newBid.toLocaleString('es-AR')}!`, 'bid');
+        }
+    }, 30000);
+</script>

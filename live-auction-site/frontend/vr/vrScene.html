@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Auction VR</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="../vr/vrApp.js" defer></script>
+</head>
+<body>
+    <a-scene>
+        <a-assets>
+            <a-asset-item id="vase" src="../assets/models/vase.glb"></a-asset-item>
+        </a-assets>
+
+        <a-entity gltf-model="#vase" position="0 1 -5" scale="0.5 0.5 0.5" 
+                  animation-mixer></a-entity>
+
+        <a-sky color="#ECECEC"></a-sky>
+
+        <a-entity camera look-controls position="0 1.6 0"></a-entity>
+        <a-entity position="0 0 -3">
+            <a-entity text="value: Place your bids here; color: black; align: center"></a-entity>
+        </a-entity>
+    </a-scene>
+</body>
+</html>
